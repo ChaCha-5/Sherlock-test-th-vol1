@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>แฟ้มคดีเชอร์ล็อก — The Sherlock Files TH (Deduction Edition) · V6</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <title>แฟ้มคดีเชอร์ล็อก — The Sherlock Files TH (Deduction Edition) · V7</title>
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -588,6 +588,48 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
 #screenQuiz .grid-2 select{width:100%;min-width:0}
 .card-actions-3.twos{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:760px){.jump .btn{white-space:normal}.log-box{font-size:14px}#handArea .card-actions-3 .btn{min-height:44px}#screenGame .status-strip{padding:10px}#screenResult .badge{min-width:0}#screenResult .hero .font-mono{overflow-wrap:anywhere}}
+/* Online investigation */
+#resumePanel,#roomTools{border:1px solid var(--border);font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#resumePanel{border-left:4px solid var(--emerald)}
+#resumePanel>.roomLine,#roomTools>summary{padding:11px 15px}
+#resumePanel>.roomLine+.roomLine:not(.hidden),.roomBody{border-top:1px solid var(--border)}
+#roomTools{margin-bottom:12px;scroll-margin-top:67px}
+#roomTools>summary{display:block;cursor:pointer;list-style:none}
+#roomTools>summary::-webkit-details-marker{display:none}
+.roomLine,.roomActions,#roomAlert,.roomPerson{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.roomInfo{flex:1 1 215px}
+#roomNumber{letter-spacing:.055em}
+.roomExpand{margin-left:auto;color:var(--ink);font-weight:700}
+.roomExpand:after{content:' ▾'}
+#roomTools[open] .roomExpand:after{content:' ▴'}
+#roomStatus,#resumeInfo,#guestInfo,.roomBody small{font-size:13px;color:var(--ink-muted)}
+#roomTools.warn #roomStatus{color:var(--rose);font-weight:600}
+.roomBody{padding:12px 15px;display:grid;gap:10px}
+#roomTeam{display:flex;flex-wrap:wrap;gap:6px}
+.roomPerson{border-radius:9px;background:var(--bg-subtle);padding:6px 9px;min-width:0}
+.roomPerson.lost,#roomKey{background:var(--amber-soft);color:var(--amber-soft-ink)}
+#roomKey{padding:10px;border-radius:8px;white-space:pre-line}
+#roomKey b{letter-spacing:.11em}
+#roomAlert{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:49;max-width:780px;width:calc(100% - 20px);border-radius:12px;padding:9px 12px;background:#302618;color:#ffefc1;box-shadow:0 4px 21px #0004;max-height:28vh;overflow:auto;font-size:14px;line-height:1.5}
+#roomIssue{flex:1 1 206px;overflow-wrap:anywhere}
+#roomAlert .btn{background:#fff7e3!important;color:#352914!important}
+body.hasAlert{padding-bottom:145px}
+#roomTools .btn,#resumePanel .btn,#roomAlert .btn{font-size:13px;min-height:36px;white-space:normal}
+.joinMore{font-size:13px;color:var(--ink-muted);min-width:0;overflow-wrap:anywhere}
+.joinMore summary{cursor:pointer;color:var(--ink);font-weight:600}
+.joinMore input,.joinMore label{display:block;max-width:100%;min-width:0;margin-top:7px}
+#seatInput{text-transform:uppercase}
+#caseFile{width:100%;font-size:12px}
+@media(max-width:640px){
+  #roomTools>summary,.roomBody,#resumePanel>.roomLine{padding:9px 10px}
+  #roomTools .roomLine{gap:2px 8px}
+  #roomStatus{order:3;flex-basis:100%}
+  #roomAlert{font-size:13px;gap:6px}
+  #roomTeam{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+  .roomPerson{font-size:13px}
+  .roomActions .btn{flex:1 1 auto}
+}
+
 </style>
 </head>
 <body>
@@ -620,12 +662,38 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
   </header>
 
   <main class="container">
+    <div id="roomAlert" class="hidden" role="status">
+      <span id="roomIssue"></span>
+      <button class="btn btn-sm btn-subtle" id="quickRetry" onclick="retryRoom()">ลองอีกครั้ง</button>
+      <button class="btn btn-sm btn-subtle" onclick="openRoomTools()">จัดการห้อง</button>
+    </div>
+    <details class="panel hidden" id="roomTools">
+      <summary>
+        <span class="roomLine"><strong id="roomNumber" class="font-mono"></strong>
+          <span id="roomStatus"></span><span class="roomExpand">จัดการห้อง</span></span>
+      </summary>
+      <div class="roomBody">
+        <div id="roomTeam"></div>
+        <div id="roomDetail"></div>
+        <div id="roomKey" class="hidden" role="status"></div>
+        <div class="roomActions">
+          <button class="btn btn-sm btn-subtle" onclick="copyRoomCode()">คัดลอกรหัสห้อง</button>
+          <button id="saveCase" class="btn btn-sm btn-emerald" onclick="downloadCase()">สำรองคดีเป็นไฟล์</button>
+          <button id="wakeBtn" class="btn btn-sm btn-subtle" onclick="toggleAwake()">เปิดจอค้างไว้</button>
+          <button id="moveCase" class="btn btn-sm btn-subtle" onclick="moveRoom()">เปลี่ยนรหัสห้อง</button>
+          <button id="followCase" class="btn btn-sm btn-subtle" onclick="followRoom()">ใส่รหัสห้องใหม่</button>
+          <button id="leaveCase" class="btn btn-sm btn-subtle" onclick="leaveOnlineRoom()">พักห้อง</button>
+        </div>
+        <small id="roomHelp"></small>
+      </div>
+    </details>
+
 
     <!-- ==================== SCREEN 1: SETUP ==================== -->
     <section id="screenSetup" class="stack-lg">
       <div class="hero">
         <div>
-          <div class="hero-pill">THAI CASE FILES　/　VOL. 01　·　V6</div>
+          <div class="hero-pill">THAI CASE FILES　/　VOL. 01　·　V7</div>
           <h1>แฟ้มคดีเชอร์ล็อก <span style="color:#f6cb78">ภาค 1</span></h1>
           <p>อ่านสำนวน แล้วเลือกว่าจะเปิดหลักฐานใบไหนให้ทีมดู ทุกใบที่เปิดมีผลต่อคะแนน และทุกใบที่ทิ้งต้องอาศัยความจำของคุณ</p>
         </div>
@@ -636,6 +704,23 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
         </div>
       </div>
 
+      <div id="resumePanel" class="panel hidden">
+        <div class="roomLine hidden" id="hostResume">
+          <div class="roomInfo"><strong>คดีล่าสุดที่คุณเป็นหัวหน้าห้อง</strong><div id="resumeInfo"></div></div>
+          <div class="roomActions">
+            <button class="btn btn-sm btn-emerald" onclick="restoreCase()" id="restoreCaseBtn">เปิดห้องเดิม</button>
+            <button class="btn btn-sm btn-subtle" onclick="downloadCase()">สำรองคดี</button>
+            <button class="btn btn-sm btn-subtle" onclick="deleteCase()">ลบเซฟ</button>
+          </div>
+        </div>
+        <div class="roomLine hidden" id="guestResume">
+          <div class="roomInfo"><strong>ห้องล่าสุดที่คุณร่วมสืบ</strong><div id="guestInfo"></div></div>
+          <div class="roomActions">
+            <button class="btn btn-sm btn-emerald" id="rejoinBtn" onclick="resumeGuest()">กลับเข้าห้องเดิม</button>
+            <button class="btn btn-sm btn-subtle" onclick="forgetGuest()">ลืมที่นั่ง</button>
+          </div>
+        </div>
+      </div>
       <!-- Step 1: 3-Case Boxed Selector -->
       <div>
         <div class="sec-head">
@@ -678,18 +763,25 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
               </div>
               <h3 style="font-size:16px;">ออนไลน์เรียลไทม์ (คนละเครื่อง)</h3>
               <p style="font-size:12.5px; color:var(--ink-muted); margin:0;">
-                ทุกคนเปิดไฟล์ v6 ภาคเดียวกันแล้วใช้รหัสห้อง 6 ตัว ต้องต่ออินเทอร์เน็ตและเปิดหน้าต่างหัวหน้าห้องไว้ตลอดเกม
+                ใช้ไฟล์ v7 ภาคเดียวกันและรหัสห้อง 6 ตัว ถ้าเน็ตหลุด เกมจะเก็บที่นั่งและการ์ดไว้ให้ หัวหน้าห้องต้องเปิดหน้าเกมไว้ระหว่างเล่น
               </p>
             </div>
             <div class="stack-sm">
               <input id="onlineNameInput" class="inp" type="text" maxlength="20" placeholder="ชื่อนักสืบของคุณ (เช่น แพม)">
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <button class="btn btn-emerald" onclick="createOnlineRoom()">สร้างห้องใหม่</button>
+                <button class="btn btn-emerald" id="makeRoom" onclick="createOnlineRoom()">สร้างห้องใหม่</button>
                 <div style="display:flex; gap:5px;">
                   <input id="joinCodeInput" class="inp font-mono" style="text-align:center; text-transform:uppercase; padding:8px 6px;" type="text" maxlength="6" placeholder="รหัสห้อง">
-                  <button class="btn btn-subtle" style="padding:8px 10px;" onclick="joinOnlineRoom()">เข้า</button>
+                  <button class="btn btn-subtle" style="padding:8px 10px;" id="joinRoom" onclick="joinOnlineRoom()">เข้า</button>
                 </div>
               </div>
+              <details id="transferOptions" class="joinMore">
+                <summary>เปลี่ยนเครื่องหรือเปิดคดีจากไฟล์สำรอง</summary>
+                <label for="seatInput">ถ้าเปลี่ยนเครื่อง ให้ขอรหัสคืนที่นั่งจากหัวหน้าห้อง แล้วกรอกชื่อและรหัสห้องด้านบนก่อนกด “เข้า”</label>
+                <input class="inp font-mono" type="text" maxlength="8" autocomplete="off" id="seatInput" placeholder="รหัสคืนที่นั่ง 8 ตัว">
+                <label for="caseFile">หัวหน้าห้องเปิดคดีจากไฟล์สำรองส่วนตัวได้ที่นี่</label>
+                <input type="file" id="caseFile" accept=".json,application/json" onchange="importCase(this)">
+              </details>
               <div id="onlineStatusMsg" style="font-size:11.5px; color:var(--rose); min-height:16px;"></div>
             </div>
           </div>
@@ -1017,6 +1109,9 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       <h4>คะแนนหลักเต็ม 20</h4>
       <p>ตอบถูกข้อละ 2 หัก 1 ต่อการ์ดนอกประเด็นบนโต๊ะ หลักฐานที่หักล้างข้อสงสัยไม่ถูกหักคะแนน</p>
       <p><b>โบนัสในฉบับภาษาไทย</b> มี 4 ข้อให้เลือกการ์ดบนโต๊ะ 2 ใบที่ต่างกัน หากตอบถูกและเลือกคู่ที่ระบบรองรับ จะได้เพิ่มข้อละ 1 รวมสูงสุด 24 คะแนน ดูคะแนนหลักแยกได้หลังจบคดี</p>
+      <h4>เมื่อเล่นออนไลน์แล้วหลุดจากห้อง</h4>
+      <p>รอให้เกมต่อกลับอัตโนมัติ ถ้าปิดหน้าไปแล้วให้เปิดไฟล์ภาคเดิมด้วยเบราว์เซอร์เดิม หัวหน้าห้องกด “เปิดห้องเดิม” ส่วนเพื่อนกด “กลับเข้าห้องเดิม” หากถึงตาคนที่หลุด ระบบจะรอคนนั้นโดยไม่สับการ์ดกลับเข้ากอง</p>
+      <p>ในเมนู “จัดการห้อง” หัวหน้าห้องสำรองคดีเป็นไฟล์หรือออกรหัสคืนที่นั่งให้คนที่เปลี่ยนเครื่องได้ สมุดจดส่วนตัวอยู่ในเบราว์เซอร์ที่ใช้จดเท่านั้น</p>
       <p>สองโหมดในเครื่องเล่นได้โดยไม่ต่อเน็ต ความคืบหน้าอยู่ในหน้าที่เปิด การปิดหรือโหลดหน้าใหม่จะเริ่มใหม่</p>
       </div>
       <div style="text-align:right; padding-top:6px;">
@@ -1361,7 +1456,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       ui('notepadText').value=who===null?'':(memo[who]||'');
       ui('noteLabel').textContent=who==='team'?'บันทึกทีม · รอบนี้':'บันทึกส่วนตัว · รอบนี้';
     }
-    function saveNotepad(){const who=noteOwner();if(who!==null)memo[who]=ui('notepadText').value}
+    function saveNotepad(){const who=noteOwner();if(who!==null){memo[who]=ui('notepadText').value;if(state.mode==='online')keepDesk()}}
     function closeCompare(){ui('compareModal').classList.add('hidden')}
     function compare(nums=pins){
       let chosen=[...new Set(nums)].filter(n=>state.table.includes(n)).slice(0,2);
@@ -1374,6 +1469,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       if(pins.includes(n))pins=pins.filter(m=>m!==n);
       else if(pins.length<2)pins.push(n);
       else{showToast('เลือกไว้สองใบแล้ว แตะเอาใบเดิมออกก่อน');return}
+      if(state.mode==='online')keepDesk();
       drawTable();
     }
     function drawTable(){
@@ -1484,30 +1580,6 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       }).map(x=>`<button class="btn btn-subtle" onclick="openCardPreview(${x.num})">${cardId(x.num)} · ${escapeHtml(clueTitle(x))}</button>`).join('')||'ไม่พบในหลักฐานบนโต๊ะ';
     }
     function closePublic(){ui('publicList').classList.add('hidden')}
-    function memberLeft(pid){
-      if(!isHost||state.mode!=='online')return;
-      const ix=state.players.findIndex(p=>p.id===pid);
-      if(ix<1)return;
-      const left=state.players.splice(ix,1)[0];
-      if(state.screen==='lobby'){renderLobby();broadcastState();return}
-      if(state.turnIndex>ix)state.turnIndex--;
-      state.turnIndex%=state.players.length;
-      if(state.screen==='game'){
-        if(left.hand.length){
-          state.deck=shuffle([...state.deck,...left.hand]);
-          let next=state.turnIndex;
-          for(let i=0;i<state.players.length&&state.deck.length;i++){
-            const p=state.players[(next+i)%state.players.length];
-            if(!p.hand.length)p.hand.push(state.deck.shift());
-          }
-          if(!state.players[state.turnIndex].hand.length)advanceTurn()
-        }
-        state.logs.push({kind:'system',time:timeNowStr(),text:left.name+' ออกจากห้องแล้ว การ์ดในมือที่เหลือจะกลับเข้ากองจั่ว'});
-        renderGameBoard()
-      }
-      showToast(left.name+' ออกจากห้องแล้ว');broadcastState()
-    }
-
     // ==================== SCREEN ROUTING ====================
     function showScreen(name) {
       closePublic();closeCompare();closeDiagram();closeLightbox();closeCardPreviewModal();
@@ -1522,12 +1594,14 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       document.getElementById('topCaseSubtitle').textContent = inCase ? `${c.code} · ${c.title}` : 'The Sherlock Files TH · ชุด 3 คดี';
     }
     function confirmReturnHome() {
+      if(hasRoom())return leaveOnlineRoom();
       if (state.screen === 'setup') return;
       openConfirmModal('กลับไปหน้าหลัก?', 'ความคืบหน้าของรอบปัจจุบันจะสิ้นสุดลง เพื่อกลับไปเลือกแฟ้มคดีหรือโหมดใหม่', () => returnHome(), 'กลับหน้าหลัก');
     }
     function returnHome() {
       cleanupPeer();resetDesk();closeOpeningModal();closeConfirmModal();
-      state.screen = 'setup';
+      state={...blankLobby(selectedCaseId),screen:'setup',mode:'solo'};
+      listSaves();
       document.getElementById('notepadDrawer').classList.add('hidden');
       showScreen('setup');
       renderCaseSelector();
@@ -1545,6 +1619,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
         logs: [{ time: timeNowStr(), kind: 'system', text: `เริ่มแฟ้มคดี "${c.title}" — การ์ด #01 หงายบนโต๊ะกลางแล้ว (แจกมือคนละ ${handSize} ใบ)` }],
         quizAnswers: {}, quizProof: {}, optionOrder: c.questions.map(q=>shuffle(q.options.map((_,i)=>i))), submitted: false
       };
+      if(mode==='online')state.round=randomKey();
       resetDesk();
       passHandRevealed = (mode !== 'pass');
       loadNotepad();
@@ -1553,17 +1628,20 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       openOpeningModal(c.id);
     }
     function startSoloGame() {
+      if(pendingOpen||hasRoom())return;
       const name = (document.getElementById('soloNameInput').value || '').trim() || 'ยอดนักสืบ';
       myPeerId = 'solo'; myName = name;
       initNewMatch('solo', selectedCaseId, [{ id: 'solo', name }]);
     }
     function startPassPlayGame() {
+      if(pendingOpen||hasRoom())return;
       const players = Array.from(document.querySelectorAll('.pass-name-input')).map((inp, i) => ({
         id: 'p_' + i, name: inp.value.trim() || `นักสืบ ${i + 1}`
       }));
       initNewMatch('pass', selectedCaseId, players);
     }
     function replaySameCase() {
+      if(isHost&&(!activeRoom()||lostSeats().length))return showToast('รอให้เพื่อนกลับเข้าห้องครบก่อนเริ่มรอบใหม่');
       if (state.mode === 'online' && !isHost) { showToast('รอหัวหน้าห้องเริ่มรอบใหม่'); return; }
       if(state.mode==='online'&&state.players.length===1){returnHome();showToast('เลือกเล่นคนเดียวหรือสร้างห้องใหม่');return}
       const plist = state.players.map(p => ({ id: p.id, name: p.name }));
@@ -1572,65 +1650,584 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
     }
 
     // ==================== PEERJS ONLINE ====================
-    function genRoomCode() {
-      const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      return Array.from({ length: 6 }, () => ch[Math.floor(Math.random() * ch.length)]).join('');
+    // Room v7. A seat id is public and stays fixed. Its private return key never enters a shared snapshot.
+    const VOLUME=1, PREFIX='SHRLKTH7V'+VOLUME+'-', HOST=PREFIX+'host', GUEST=PREFIX+'guest', TAB=PREFIX+'tab';
+    // STUN only. Supplying our own configuration replaces the library defaults.
+    const BASE_STUN_SERVERS=['stun','stun1','stun2','stun3'].map(n=>({urls:'stun:'+n+'.l.google.com:19302'}));
+    const peerOptions=()=>({secure:true,config:{iceServers:BASE_STUN_SERVERS.slice(),iceCandidatePoolSize:0,iceTransportPolicy:'all'}});
+    const online=()=>navigator.onLine!==false;
+    const validCode=s=>typeof s==='string'&&/^[A-Z0-9]{6}$/.test(s);
+    const validId=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s);
+    const randomKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+    function genRoomCode(n=6){
+      const alpha='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      return Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alpha[v%32]).join('');
     }
-    function cleanupPeer() {
-      try { if (hostConn) hostConn.close(); } catch (e) {}
-      Object.values(guestConns).forEach(c => { try { c.close(); } catch (e) {} });
-      guestConns = {}; hostConn = null;
-      try { if (peer) peer.destroy(); } catch (e) {}
-      peer = null; isHost = false; roomCode = '';
+    const emptyNet=()=>({role:'',uid:'',token:'',key:'',keys:{},tickets:{},seatCode:'',ready:false,established:false,
+      notice:'',signaling:'',attempt:0,tries:0,lastSeen:0,warning:false,noteWarning:false,guestWarning:false,changing:'',quiet:false});
+    let net=emptyNet(), epoch=0, retryTask, openTask, pulseTask, signalTask, signalWatch, roomLock, pendingOpen=false;
+    const tickMs=8000, maxSilence=48000;
+    const delay=n=>Math.min(12000,850*Math.pow(1.7,Math.min(7,n)))+Math.random()*550;
+    const hide=(id,yes)=>ui(id).classList.toggle('hidden',!!yes);
+    const sendPacket=(conn,msg)=>{try{if(conn?.open){conn.send(msg);return true}}catch(_){}return false};
+    const closeWire=c=>{try{c?.close()}catch(_){}};
+    const hasRoom=()=>!!net.role;
+    const activeRoom=()=>net.ready&&online()&&hasRoom();
+    function setOnlineMsg(msg){ui('onlineStatusMsg').textContent=msg||''}
+    function readJSON(key){try{return JSON.parse(localStorage.getItem(key))}catch(_){return null}}
+    function saveJSON(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(_){return false}}
+    function removeKey(k){try{localStorage.removeItem(k)}catch(_){}}
+    function setTab(){try{sessionStorage.setItem(TAB,net.role+'-'+net.uid)}catch(_){}}
+    function clearTab(){try{sessionStorage.removeItem(TAB)}catch(_){}}
+    function validSave(copy){
+      try{
+        const s=copy?.state,c=CASES_DATA.find(x=>x.id===s?.caseId);
+        if(copy.format!==PREFIX+'save'||!validCode(copy.code)||!validId(copy.uid)||!validId(copy.token)||
+          !Number.isFinite(copy.saved)||!c||s.mode!=='online'||!['lobby','game','quiz','result'].includes(s.screen)||
+          !Array.isArray(s.players)||!s.players.length||s.players.length>8||!Number.isInteger(s.turnIndex)||!s.players[s.turnIndex]||
+          !s.players.every((p,i)=>validId(p.id)&&typeof p.name==='string'&&p.name.length<=20&&Array.isArray(p.hand)&&
+            (i===0||validId(copy.keys[p.id])))||new Set(s.players.map(p=>p.id)).size!==s.players.length||
+          new Set(s.players.slice(1).map(p=>copy.keys[p.id])).size!==s.players.length-1||
+          !Array.isArray(s.logs)||!s.logs.every(x=>typeof x?.text==='string'&&typeof x.time==='string'&&/^[0-9: .]+$/.test(x.time))||
+          ![s.deck,s.discard,s.table,s.later].every(Array.isArray)||s.later.length||typeof copy.keys!=='object'||!copy.keys)return false;
+        if(s.screen==='lobby')return s.players.every(p=>!p.hand.length)&&!s.table.length&&!s.deck.length&&!s.discard.length;
+        const cards=[...s.deck,...s.table,...s.discard,...s.players.flatMap(p=>p.hand)];
+        const remaining=s.deck.length+s.players.reduce((n,p)=>n+p.hand.length,0);
+        if(!validId(s.round)||s.players.length<2||cards.length!==32||new Set(cards).size!==32||
+          !cards.every(x=>Number.isInteger(x)&&getCardObj(c,x))||!s.table.includes(1)||
+          (remaining&&!s.players[s.turnIndex].hand.length)||((s.screen==='quiz'||s.screen==='result')&&(remaining||s.discard.length<MIN_DISCARD))||
+          (s.screen==='result')!==s.submitted||!Array.isArray(s.optionOrder)||s.optionOrder.length!==c.questions.length||
+          !s.optionOrder.every((a,i)=>Array.isArray(a)&&a.length===c.questions[i].options.length&&new Set(a).size===a.length&&a.every(x=>Number.isInteger(x)&&x>=0&&x<a.length))||
+          !s.quizAnswers||!s.quizProof)return false;
+        return Object.entries(s.quizAnswers).every(([q,a])=>/^\d+$/.test(q)&&Number.isInteger(a)&&c.questions[q]?.options[a])&&
+          Object.entries(s.quizProof).every(([q,p])=>/^\d+$/.test(q)&&c.questions[q]?.proof&&Array.isArray(p)&&p.length===2&&p.every(x=>x===0||s.table.includes(x)));
+      }catch(_){return false}
     }
-    function setOnlineMsg(msg) { document.getElementById('onlineStatusMsg').textContent = msg || ''; }
-    function createOnlineRoom() {
-      if (typeof Peer === 'undefined') { setOnlineMsg('โหมดออนไลน์ต้องเชื่อมต่ออินเทอร์เน็ต'); return; }
-      const name = (document.getElementById('onlineNameInput').value || '').trim();
-      if (!name) { setOnlineMsg('กรุณากรอกชื่อนักสืบก่อนสร้างห้อง'); return; }
-      cleanupPeer();
-      setOnlineMsg('กำลังสร้างห้องออนไลน์...');
-      myName = name; isHost = true; roomCode = genRoomCode();
-      peer = new Peer('SHRLKTH6V1-' + roomCode);
-      peer.on('open', id => {
-        myPeerId = id; setOnlineMsg('');
-        state = { screen:'lobby', mode:'online', caseId:selectedCaseId, players:[{ id:myPeerId, name:myName, hand:[] }], turnIndex:0, deck:[], table:[], discard:[], logs:[], quizAnswers:{}, submitted:false };
-        showScreen('lobby'); renderLobby(); showToast('สร้างห้องสำเร็จ!');
-      });
-      peer.on('connection', conn => {
-        conn.on('data', d => handleHostReceived(conn, d));
-        conn.on('close', () => {
-          delete guestConns[conn.peer];
-          memberLeft(conn.peer);
+    function readHost(){const c=readJSON(HOST);return validSave(c)?c:null}
+    function readGuest(){
+      const g=readJSON(GUEST);
+      return validCode(g?.code)&&validId(g.uid)&&validId(g.key)&&typeof g.name==='string'?g:null;
+    }
+    function snapshot(){
+      return {format:PREFIX+'save',saved:Date.now(),code:roomCode,uid:net.uid,token:net.token,keys:net.keys,state};
+    }
+    function checkpoint(){
+      if(!isHost||!net.established||state.mode!=='online'||net.quiet)return;
+      const failed=!saveJSON(HOST,snapshot());
+      if(failed!==net.warning){net.warning=failed;paintRoom()}
+      if(!failed)setTab();
+    }
+    function rememberGuest(){
+      if(net.role!=='guest'||!net.uid||!net.key)return;
+      net.guestWarning=!saveJSON(GUEST,{uid:net.uid,key:net.key,code:roomCode,name:myName});
+      if(!net.guestWarning)setTab();
+    }
+    function noteKey(){return PREFIX+'desk-'+net.uid+'-'+myPeerId}
+    function keepDesk(){
+      if(!net.established||!state.round||!myPeerId||state.mode!=='online'||net.quiet)return;
+      const failed=!saveJSON(noteKey(),{round:state.round,text:memo[myPeerId]||'',pins});
+      if(failed!==net.noteWarning){net.noteWarning=failed;paintRoom()}
+    }
+    function restoreDesk(){
+      resetDesk();
+      const data=readJSON(noteKey());
+      if(data&&state.round&&data.round===state.round){
+        memo[myPeerId]=typeof data.text==='string'?data.text:'';
+        pins=Array.isArray(data.pins)?data.pins.filter(x=>state.table.includes(x)).slice(0,2):[];
+      }
+      loadNotepad();
+    }
+    function listSaves(){
+      const h=readHost(),g=readGuest();
+      hide('resumePanel',!h&&!g);hide('hostResume',!h);hide('guestResume',!g);
+      if(h){
+        const s=h.state,c=getCaseById(s.caseId),stage=s.screen==='lobby'?'รอเริ่มคดี':s.screen==='result'?'ปิดคดีแล้ว':s.screen==='quiz'?
+          'ตอบแล้ว '+Object.keys(s.quizAnswers).length+'/10 ข้อ':s.failed?'จบรอบ':s.players.some(p=>p.hand.length)?'ตาของ '+s.players[s.turnIndex].name:'รอสรุปคดี';
+        ui('resumeInfo').textContent=c.code+' · '+c.title+' · ห้อง '+h.code+' · '+stage+' · '+new Date(h.saved).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+      }
+      if(g)ui('guestInfo').textContent=g.name+' · ห้อง '+g.code;
+    }
+    function restoreCase(){
+      const h=readHost();
+      if(h)createOnlineRoom(h);else{listSaves();showToast('ไม่พบเซฟที่เปิดได้ ลองเลือกไฟล์สำรอง')}
+    }
+    function resumeGuest(){const g=readGuest();if(g)joinOnlineRoom(g)}
+    function deleteCase(){
+      if(hasRoom()||pendingOpen||!confirm('ลบเซฟหัวหน้าห้องล่าสุดของภาคนี้หรือไม่ หากไม่มีไฟล์สำรองจะกู้คดีไม่ได้'))return;
+      const h=readHost();if(h)removeKey(PREFIX+'desk-'+h.uid+'-'+h.state.players[0].id);
+      removeKey(HOST);clearTab();listSaves();
+    }
+    function forgetGuest(){
+      if(hasRoom()||!confirm('ลืมที่นั่งนี้หรือไม่ หากจะกลับมาเล่นอีกต้องขอรหัสคืนที่นั่งจากหัวหน้าห้อง'))return;
+      removeKey(GUEST);clearTab();listSaves();
+    }
+    function downloadCase(){
+      const h=isHost&&net.established?snapshot():readHost();if(!h)return;
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(h)],{type:'application/json'}));
+      a.download='Sherlock-Vol'+VOLUME+'-private-'+h.code+'-'+Date.now()+'.json';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);showToast('ไฟล์นี้มีการ์ดทุกใบ เก็บไว้กับหัวหน้าห้องเท่านั้น');
+    }
+    async function importCase(input){
+      const f=input.files[0];input.value='';if(!f||hasRoom()||pendingOpen)return;
+      try{
+        const h=JSON.parse(await f.text(),(k,v)=>{if(['__proto__','prototype','constructor'].includes(k))throw Error();return v});
+        if(!validSave(h))throw Error();
+        if(state.screen!=='setup'||hasRoom()||pendingOpen)return;
+        if(confirm('เปิดห้อง '+h.code+' จากไฟล์และแทนที่เซฟล่าสุดหรือไม่ ใช้ไฟล์ที่คุณสำรองเอง และปิดหน้าหัวหน้าห้องเดิมก่อน'))createOnlineRoom(h);
+      }catch(_){setOnlineMsg('เปิดไฟล์ไม่ได้ โปรดเลือกไฟล์สำรอง JSON ของภาค '+VOLUME+' รุ่น v7');showToast('กรุณาตรวจสอบไฟล์สำรองและภาคของเกม')}
+    }
+    function openRoomTools(){
+      ui('roomTools').open=true;ui('roomTools').scrollIntoView({block:'start'});
+    }
+    function lostSeats(){return state.players.filter((p,i)=>i&&p.offline)}
+    function paintRoom(){
+      hide('roomTools',!hasRoom());
+      if(!hasRoom()){hide('roomAlert',true);document.body.classList.remove('hasAlert');return}
+      const lost=lostSeats(),first=lost.slice(0,2).map(p=>p.name).join(' และ ');
+      const detail=[];
+      if(!online())detail.push('อินเทอร์เน็ตขาดหาย จะกลับเข้าห้องเมื่อออนไลน์');
+      else if(net.notice||net.signaling)detail.push(net.notice||net.signaling);
+      if(net.warning)detail.push('บันทึกคดีลงเครื่องไม่ได้ โปรดสำรองเป็นไฟล์');
+      if(net.guestWarning)detail.push('จำที่นั่งในเครื่องนี้ไม่ได้ อย่าปิดหน้านี้');
+      if(net.noteWarning)detail.push('บันทึกโน้ตลงเครื่องไม่ได้ โปรดคัดลอกเก็บไว้');
+      const warn=detail.length>0;
+      ui('roomTools').querySelector('[onclick="copyRoomCode()"]').disabled=!activeRoom();
+      ui('lobbyRoomCode').textContent=roomCode||'------';
+      if(lost.length&&net.ready&&!warn&&state.screen!=='result')detail.push('รอ'+(lost.length>2?'เพื่อน '+lost.length+' คน':' '+first)+' กลับเข้าห้อง');
+      ui('roomTools').classList.toggle('warn',warn);
+      ui('roomNumber').textContent='ห้อง '+(net.changing||roomCode);
+      ui('roomStatus').textContent=detail.join(' · ')||((isHost?'หัวหน้าห้อง':'นักสืบ')+' · '+myName+(isHost?' · บันทึกอัตโนมัติแล้ว':' · เชื่อมต่อแล้ว'));
+      ui('roomIssue').textContent=detail.join(' · ');
+      const needAttention=warn||!!(net.ready&&state.screen==='game'&&state.players[state.turnIndex]?.offline&&state.players[state.turnIndex].hand.length);
+      hide('roomAlert',!needAttention||ui('roomTools').open);
+      document.body.classList.toggle('hasAlert',needAttention&&!ui('roomTools').open);
+      hide('quickRetry',!online()||(net.ready&&!net.signaling));
+      hide('saveCase',!isHost||!net.established);
+      hide('wakeBtn',!isHost||!navigator.wakeLock);
+      hide('moveCase',!isHost||!net.established||!online());
+      hide('followCase',isHost||!net.uid||net.ready);
+      ui('leaveCase').textContent=isHost&&net.established?'พักห้อง':net.ready?'ออกจากห้อง':'หยุดเชื่อมต่อ';
+      ui('roomDetail').textContent=state.screen==='lobby'?'รอให้เพื่อนเข้าห้องครบก่อนแจกการ์ด':isHost?
+        'เซฟล่าสุดอยู่ในเบราว์เซอร์นี้ ไฟล์สำรองมีการ์ดทุกใบ ควรเก็บไว้กับหัวหน้าห้องเท่านั้น':
+        'ระบบจำที่นั่งและสมุดจดไว้ในเบราว์เซอร์นี้';
+      if(net.warning)ui('roomDetail').textContent='บันทึกอัตโนมัติไม่ได้ ให้สำรองคดีเป็นไฟล์ก่อนปิดหน้า และเก็บไว้กับหัวหน้าห้องเท่านั้น';
+      if(net.guestWarning)ui('roomDetail').textContent='หากต้องเข้าใหม่ ให้ขอรหัสคืนที่นั่งจากหัวหน้าห้อง';
+      ui('roomHelp').textContent=isHost?'หากเพื่อนเปลี่ยนเครื่อง ให้ส่งรหัสคืนที่นั่งเฉพาะเจ้าของที่นั่งนั้น ถ้าเปิดห้องเดิมไม่ได้ ให้เปลี่ยนรหัสห้องแล้วแจ้งเพื่อนทุกคน':
+        'หากหัวหน้าห้องหลุด เมื่อเปิดห้องเดิมอีกครั้ง ระบบจะพาคุณกลับไปเล่นต่อ';
+      ui('roomTeam').innerHTML=state.players.map((p,i)=>{
+        const label=p.id===myPeerId?'คุณ':p.offline?'หลุด':i===0?'หัวหน้าห้อง':'พร้อม';
+        const controls=isHost&&p.offline&&net.ready?'<button class="btn btn-sm btn-subtle" onclick="issueSeat('+i+')">คืนที่นั่ง</button>'+
+          (state.screen==='lobby'?'<button class="btn btn-sm btn-subtle" onclick="removeWaiting('+i+')">ลบที่นั่ง</button>':''):'';
+        return '<div class="roomPerson'+(p.offline?' lost':'')+'">'+escapeHtml(p.name)+' · '+label+controls+'</div>';
+      }).join('');
+      ui('btnHostStartOnline').disabled=!activeRoom()||!!lost.length;
+      ui('lobbyCaseSelect').disabled=!activeRoom();
+      if(net.role==='guest'&&!net.established){
+        hide('screenSetup',true);ui('roomTools').open=true;
+        ui('roomDetail').textContent='รอหัวหน้าห้องยืนยันที่นั่ง หากกรอกรหัสผิดให้กด “หยุดเชื่อมต่อ” แล้วกรอกใหม่';
+      }
+    }
+    function issueSeat(i){
+      const p=state.players[i];if(!isHost||!activeRoom()||!p?.offline||!i)return;
+      const code=genRoomCode(8);
+      net.tickets[p.id]={code,until:Date.now()+10*60000};
+      ui('roomKey').innerHTML='รหัสคืนที่นั่งของ '+escapeHtml(p.name)+' คือ <b class="font-mono">'+code+'</b><br>ใช้ได้ครั้งเดียวภายใน 10 นาที ส่งให้เจ้าของที่นั่งเป็นการส่วนตัว';
+      hide('roomKey',false);
+      setTimeout(()=>{if(net.tickets[p.id]?.code===code){delete net.tickets[p.id];if(ui('roomKey').textContent.includes(code))hide('roomKey',true)}},600000);
+    }
+    function removeWaiting(i){
+      const p=state.players[i];
+      if(!isHost||!i||!p?.offline||state.screen!=='lobby'||!confirm('ลบที่นั่งของ '+p.name+' ก่อนเริ่มคดีหรือไม่'))return;
+      delete net.keys[p.id];delete net.tickets[p.id];hide('roomKey',true);state.players.splice(i,1);renderLobby();broadcastState();
+    }
+    let keepAwake=false,wakeLock=null,requesting=false;
+    async function updateAwake(){
+      ui('wakeBtn').textContent=keepAwake?'อนุญาตให้จอดับ':'เปิดจอค้างไว้';
+      if(!isHost||!keepAwake||document.hidden){const old=wakeLock;wakeLock=null;try{await old?.release()}catch(_){}return}
+      if(wakeLock||requesting)return;
+      requesting=true;
+      try{
+        const lock=await navigator.wakeLock.request('screen');
+        if(!isHost||!keepAwake||document.hidden){await lock.release();return}
+        wakeLock=lock;lock.addEventListener('release',()=>{if(wakeLock===lock){wakeLock=null;if(!document.hidden){keepAwake=false;updateAwake()}}});
+      }catch(_){keepAwake=false;ui('wakeBtn').textContent='เปิดจอค้างไว้';showToast('อุปกรณ์ไม่อนุญาตให้เปิดจอค้างไว้')}
+      finally{requesting=false}
+    }
+    function toggleAwake(){keepAwake=!keepAwake;updateAwake()}
+
+    function retire(){
+      epoch++;clearTimeout(retryTask);clearTimeout(openTask);clearTimeout(signalTask);clearTimeout(signalWatch);clearInterval(pulseTask);
+      retryTask=openTask=signalTask=signalWatch=pulseTask=null;
+      const old=peer,guests=Object.values(guestConns),host=hostConn;
+      peer=null;hostConn=null;guestConns={};net.ready=false;net.signaling='';
+      closeWire(host);guests.forEach(closeWire);try{old?.destroy()}catch(_){}
+    }
+    function markAway(){
+      if(isHost)state.players.forEach((p,i)=>p.offline=i!==0);
+    }
+    function cleanupPeer(){
+      if(hasRoom()){
+        if(!net.quiet){keepDesk();checkpoint()}
+        if(isHost)Object.values(guestConns).forEach(c=>sendPacket(c,{type:'away'}));
+        else sendPacket(hostConn,{type:'leave'});
+        clearTab();
+      }
+      retire();
+      if(roomLock){roomLock();roomLock=null}
+      isHost=false;myPeerId=roomCode=myName='';net=emptyNet();
+      keepAwake=false;updateAwake();
+      ui('roomTools').open=false;hide('roomKey',true);ui('roomKey').textContent='';
+      ui('roomTeam').textContent='';ui('seatInput').value='';setOnlineMsg('');paintRoom();
+    }
+    function leaveOnlineRoom(){
+      if(!hasRoom())return;
+      if(net.established&&isHost&&!confirm(net.warning?'เซฟอัตโนมัติไม่สำเร็จ ถ้าไม่ได้สำรองไฟล์ คดีอาจหาย ต้องการออกหรือไม่':'พักห้องนี้ไว้ก่อนหรือไม่ เพื่อนจะรอจนกว่าคุณจะเปิดคดีเดิม'))return;
+      returnHome();
+    }
+    function readyToConnect(){
+      if(pendingOpen||hasRoom())return false;
+      if(typeof Peer==='undefined'){setOnlineMsg('โหลดระบบออนไลน์ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า');showToast('ยังโหลดระบบออนไลน์ไม่ได้');return false}
+      return true;
+    }
+    function blankLobby(id,players=[]){
+      return {screen:'lobby',mode:'online',caseId:id,players,turnIndex:0,deck:[],discard:[],table:[],later:[],logs:[],quizAnswers:{},quizProof:{},submitted:false};
+    }
+    async function createOnlineRoom(copy=null){
+      if(!readyToConnect())return;
+      const name=ui('onlineNameInput').value.trim().slice(0,20);
+      if(!copy&&!name)return setOnlineMsg('กรุณากรอกชื่อนักสืบก่อนสร้างห้อง');
+      if(!copy&&readHost()&&!confirm('สร้างห้องใหม่และแทนที่เซฟล่าสุดของภาคนี้หรือไม่ ถ้าจะเล่นคดีเดิม ให้กด “เปิดห้องเดิม”'))return;
+      pendingOpen=true;
+      if(navigator.locks?.request){
+        const ok=await new Promise(resolve=>{
+          navigator.locks.request(HOST,{ifAvailable:true},lock=>{
+            if(!lock){resolve(false);return}
+            return new Promise(done=>{roomLock=done;resolve(true)});
+          }).catch(()=>resolve(true));
         });
+        if(!ok){pendingOpen=false;showToast('มีแท็บหัวหน้าห้องเปิดอยู่แล้ว กรุณากลับไปที่แท็บนั้น');return}
+      }
+      pendingOpen=false;
+      if(state.screen!=='setup'){if(roomLock){roomLock();roomLock=null}return}
+      isHost=true;roomCode=copy?.code||genRoomCode();
+      net={...emptyNet(),role:'host',uid:copy?.uid||randomKey(),token:copy?.token||randomKey(),keys:copy?.keys||{},established:!!copy};
+      state=copy?.state||blankLobby(selectedCaseId,[{id:randomKey(),name,hand:[]}]);
+      myName=state.players[0].name;myPeerId=state.players[0].id;selectedCaseId=state.caseId;
+      markAway();restoreDesk();showScreen(state.screen);renderRoomScreen();
+      if(copy){setTab();checkpoint()}
+      if(state.screen!=='lobby'&&copy)showToast('เปิดคดีเดิมแล้ว กำลังรอเพื่อนกลับเข้าห้อง');
+      dial();
+    }
+    function joinOnlineRoom(saved=null){
+      if(!readyToConnect())return;
+      const name=(saved?.name||ui('onlineNameInput').value).trim().slice(0,20);
+      const code=(saved?.code||ui('joinCodeInput').value).trim().toUpperCase();
+      const seat=saved?'':ui('seatInput').value.trim().toUpperCase();
+      if(!name)return setOnlineMsg('กรุณากรอกชื่อนักสืบก่อนเข้าห้อง');
+      if(!validCode(code))return setOnlineMsg('กรุณากรอกรหัสห้อง 6 ตัว');
+      if(seat&&!/^[A-Z0-9]{8}$/.test(seat))return setOnlineMsg('กรุณาตรวจรหัสคืนที่นั่ง 8 ตัว');
+      isHost=false;roomCode=code;myName=name;myPeerId='';
+      net={...emptyNet(),role:'guest',uid:saved?.uid||'',key:saved?.key||'',seatCode:seat};
+      state=blankLobby(selectedCaseId);resetDesk();setOnlineMsg('');dial();globalThis.scrollTo?.(0,0);
+    }
+    function stopJoin(message,keep=false){
+      const code=roomCode,name=myName;
+      net.quiet=keep;
+      returnHome();ui('onlineNameInput').value=name;ui('joinCodeInput').value=code;
+      setOnlineMsg(message);showToast(message);
+      ui('onlineNameInput').scrollIntoView({block:'center'});
+    }
+    function renderRoomScreen(){
+      if(state.screen==='lobby')renderLobby();
+      if(state.screen==='game')renderGameBoard();
+      if(state.screen==='quiz')renderQuizScreen();
+      if(state.screen==='result')renderResultScreen();
+    }
+    function moveRoom(){
+      if(!isHost||!net.established||!online()||!confirm('ย้ายคดีเดิมไปรหัสใหม่หรือไม่ เมื่อเปิดห้องสำเร็จให้แจ้งรหัสใหม่แก่เพื่อนทุกคน'))return;
+      Object.values(guestConns).forEach(c=>sendPacket(c,{type:'away'}));
+      net.changing=genRoomCode();net.attempt=0;markAway();checkpoint();dial();
+    }
+    function followRoom(){
+      if(isHost||!net.uid||net.ready)return;
+      const val=prompt('กรอกรหัสห้องใหม่ที่หัวหน้าห้องส่งให้');
+      if(!val)return;
+      const code=val.trim().toUpperCase();
+      if(!validCode(code))return showToast('รหัสห้องต้องมี 6 ตัว');
+      roomCode=code;net.attempt=0;dial();
+    }
+    async function copyRoomCode(){
+      if(!activeRoom())return showToast('รอให้เชื่อมต่อห้องก่อนคัดลอกรหัส');
+      try{await navigator.clipboard.writeText(roomCode);showToast('คัดลอกแล้ว '+roomCode)}catch(_){showToast('รหัสห้อง '+roomCode)}
+    }
+    function down(){
+      if(!hasRoom()||retryTask)return;
+      markAway();checkpoint();retire();
+      const gen=epoch,n=++net.attempt;
+      net.notice=(isHost?'กำลังเปิดห้องอีกครั้ง':net.established||net.uid?'กำลังต่อกลับ ถ้าหัวหน้าห้องหลุด ต้องรอให้เปิดห้องเดิมก่อน':'ยังไม่พบห้อง ตรวจสอบรหัสและภาคของเกม')+' · ครั้งที่ '+n;
+      if(state.screen==='lobby')renderLobby();
+      if(state.screen==='game'&&isHost)renderGameBoard();
+      paintRoom();
+      retryTask=setTimeout(()=>{if(epoch!==gen)return;retryTask=null;if(online())dial()},delay(n));
+    }
+    // Signaling can fail independently of active WebRTC data channels.
+    function reconnectSignal(gen,urgent=false){
+      if(epoch!==gen||!hasRoom())return;
+      if(!peer||peer.destroyed||!net.ready)return down();
+      if(peer.open&&!peer.disconnected){net.signaling='';paintRoom();return}
+      net.signaling='กำลังต่อกับระบบห้องอีกครั้ง คนที่ยังเชื่อมถึงกันเล่นต่อได้';
+      paintRoom();
+      if(signalWatch||(signalTask&&!urgent))return;
+      clearTimeout(signalTask);
+      signalTask=setTimeout(()=>{
+        if(epoch!==gen)return;signalTask=null;
+        if(!online())return;
+        if(peer.destroyed)return down();
+        if(peer.open&&!peer.disconnected){net.signaling='';paintRoom();return}
+        signalWatch=setTimeout(()=>{
+          if(epoch!==gen)return;signalWatch=null;
+          if(!peer.open){try{if(!peer.disconnected)peer.disconnect()}catch(_){}reconnectSignal(gen)}
+        },18000);
+        try{if(peer.disconnected)peer.reconnect()}catch(_){clearTimeout(signalWatch);signalWatch=null;reconnectSignal(gen)}
+      },urgent?50:delay(net.tries++));
+    }
+    function retryRoom(){
+      if(!hasRoom()||!online())return;
+      if(!net.ready||!peer||peer.destroyed){markAway();dial()}
+      else{clearTimeout(signalWatch);signalWatch=null;reconnectSignal(epoch,true);resumeLink()}
+    }
+    function pulse(gen){
+      clearInterval(pulseTask);
+      let last=Date.now();
+      pulseTask=setInterval(()=>{
+        if(epoch!==gen||!online())return;
+        const now=Date.now(),woke=document.hidden||now-last>tickMs*2.5;last=now;
+        if(isHost){
+          for(const c of Object.values(guestConns)){
+            if(woke)c.seen=now;
+            if(now-c.seen>maxSilence||!sendPacket(c,{type:'ping'}))drop(c);
+          }
+        }else{
+          if(woke)net.lastSeen=now;
+          if(now-net.lastSeen>maxSilence||!sendPacket(hostConn,{type:'ping'}))down();
+        }
+      },tickMs);
+    }
+    function dial(){
+      if(!hasRoom())return;
+      retire();const gen=epoch,code=net.changing||roomCode;
+      net.notice=isHost?(net.established?'กำลังเปิดคดีเดิม':'กำลังสร้างห้อง'):(net.uid?'กำลังกลับเข้าห้อง':'กำลังเข้าห้อง');
+      paintRoom();if(!online())return;
+      openTask=setTimeout(()=>{if(epoch===gen)down()},21000);
+      let p;
+      try{p=peer=isHost?new Peer(PREFIX+code,{...peerOptions(),token:net.token}):new Peer(undefined,peerOptions())}
+      catch(_){down();return}
+      const current=()=>epoch===gen&&p===peer;
+      let opened=false;
+      p.on('open',()=>{
+        if(!current())return;
+        clearTimeout(signalTask);clearTimeout(signalWatch);signalTask=signalWatch=null;
+        net.signaling='';net.tries=0;
+        if(opened){paintRoom();return}
+        opened=true;
+        if(!isHost)return connectHost(p,gen,code);
+        clearTimeout(openTask);openTask=null;roomCode=code;net.changing='';
+        net.ready=net.established=true;net.notice='';net.attempt=0;
+        checkpoint();paintRoom();renderRoomScreen();pulse(gen);
       });
-      peer.on('error', err => setOnlineMsg('เชื่อมต่อไม่สำเร็จ: ' + (err.type || err.message)));
-    }
-    function joinOnlineRoom() {
-      if (typeof Peer === 'undefined') { setOnlineMsg('โหมดออนไลน์ต้องเชื่อมต่ออินเทอร์เน็ต'); return; }
-      const name = (document.getElementById('onlineNameInput').value || '').trim();
-      const code = (document.getElementById('joinCodeInput').value || '').trim().toUpperCase();
-      if (!name) { setOnlineMsg('กรุณากรอกชื่อนักสืบก่อนเข้าห้อง'); return; }
-      if (code.length !== 6) { setOnlineMsg('กรุณากรอกรหัสห้อง 6 หลัก'); return; }
-      cleanupPeer();
-      setOnlineMsg('กำลังเชื่อมต่อไปยังห้อง ' + code + '...');
-      myName = name; isHost = false; roomCode = code;
-      peer = new Peer();
-      peer.on('open', id => {
-        myPeerId = id;
-        hostConn = peer.connect('SHRLKTH6V1-' + code, { reliable: true });
-        hostConn.on('open', () => { setOnlineMsg(''); hostConn.send({ type:'join', name:myName }); });
-        hostConn.on('data', d => handleGuestReceived(d));
-        hostConn.on('close', () => showToast('การเชื่อมต่อกับหัวหน้าห้องหลุด'));
-        hostConn.on('error', () => setOnlineMsg('ไม่พบห้องรหัส ' + code));
+      p.on('connection',c=>{
+        if(!current()||!isHost||!net.ready){closeWire(c);return}
+        acceptWire(c,gen);
       });
-      peer.on('error', err => setOnlineMsg('เชื่อมต่อไม่สำเร็จ: ' + (err.type || err.message)));
+      p.on('disconnected',()=>{if(current()){clearTimeout(signalWatch);signalWatch=null;reconnectSignal(gen)}});
+      p.on('close',()=>{if(current())down()});
+      p.on('error',err=>{
+        if(!current())return;
+        if(!opened&&isHost&&err.type==='unavailable-id'){
+          if(!net.established||net.changing)net.changing=genRoomCode();
+          down();
+          if(net.established&&!net.changing){net.notice='รหัสเดิมยังถูกใช้อยู่ ปิดแท็บเดิมก่อน หรือเลือกเปลี่ยนรหัสห้อง';paintRoom()}
+          return;
+        }
+        if(!opened||p.destroyed||!net.ready)return down();
+        if(err.type==='peer-unavailable'||err.type==='webrtc')return;
+        setTimeout(()=>{if(current()&&(!p.open||p.disconnected||p.destroyed))reconnectSignal(gen)},120);
+      });
     }
-    function leaveOnlineRoom() { returnHome(); }
-    async function copyRoomCode() {
-      try{await navigator.clipboard.writeText(roomCode);showToast('คัดลอกแล้ว '+roomCode)}catch(e){showToast('รหัสห้อง '+roomCode)}
+    function resumeLink(){
+      if(!hasRoom()||!online()||document.hidden)return;
+      if(!net.ready){if(!openTask)dial();return}
+      if(!peer||peer.destroyed)return down();
+      if(peer.disconnected)reconnectSignal(epoch,true);
+      if(isHost){
+        for(const c of Object.values(guestConns)){
+          c.seen=Date.now();if(!sendPacket(c,{type:'ping'}))drop(c);
+        }
+      }else{
+        if(!sendPacket(hostConn,{type:'sync'}))return down();
+        const gen=epoch,seen=net.lastSeen;
+        setTimeout(()=>{if(gen===epoch&&!document.hidden&&net.lastSeen===seen)down()},11000);
+      }
+      paintRoom();
     }
-    function hostChangeLobbyCase(newId) { if (!isHost) return; state.caseId = newId; selectedCaseId = newId; renderLobby(); broadcastState(); }
+    // A break in the link reserves the hand even if it was this player's turn.
+    function drop(c,leave=false){
+      if(!isHost||!c.seat||guestConns[c.seat]!==c)return;
+      delete guestConns[c.seat];c.retired=true;closeWire(c);
+      const i=state.players.findIndex(p=>p.id===c.seat);if(i<=0)return;
+      const p=state.players[i];
+      if(leave&&state.screen==='lobby'){
+        state.players.splice(i,1);delete net.keys[p.id];delete net.tickets[p.id];
+      }else p.offline=true;
+      if(state.screen==='lobby')renderLobby();
+      if(state.screen==='game')renderGameBoard();
+      broadcastState();
+      showToast(p.name+(p.offline?' หลุดจากห้อง เก็บที่นั่งไว้แล้ว':' ออกจากห้องแล้ว'));
+    }
+    function acceptWire(c,gen){
+      const expire=setTimeout(()=>{if(!c.seat){c.retired=true;closeWire(c)}},18000);
+      const live=()=>gen===epoch&&!c.retired;
+      c.on('open',()=>{if(live())sendPacket(c,{type:'hello',uid:net.uid})});
+      c.on('data',d=>{
+        if(!live()||!d||typeof d!=='object')return;
+        c.seen=Date.now();
+        if(!c.seat){
+          if(d.type!=='join'||d.uid!==net.uid||!validId(d.key))return;
+          clearTimeout(expire);return seatGuest(c,d);
+        }
+        if(guestConns[c.seat]!==c)return;
+        if(d.type==='ping')return void sendPacket(c,{type:'pong'});
+        if(d.type==='sync')return sendBoard(c);
+        if(d.type!=='action'||d.round!==state.round||d.screen!==state.screen||!state.round)return;
+        if(!['reveal','discard','hint','chat','set_answer','set_proof'].includes(d.action))return;
+        if(['reveal','discard'].includes(d.action)&&d.move!==state.table.length+state.discard.length)return sendBoard(c);
+        if(d.action==='set_proof'&&!Number.isInteger(d.payload?.qIdx))return;
+        applyPlayerAction(c.seat,d.action,d.payload);
+      });
+      const closed=()=>{clearTimeout(expire);if(live()){c.retired=true;drop(c)}};
+      c.on('close',closed);c.on('error',closed);
+    }
+    function seatGuest(c,d){
+      const deny=msg=>{c.retired=true;sendPacket(c,{type:'deny',msg});setTimeout(()=>closeWire(c),500)};
+      let p=state.players.find((x,i)=>i>0&&net.keys[x.id]===d.key);
+      if(!p&&d.seatCode){
+        p=state.players.find((x,i)=>i>0&&x.offline&&net.tickets[x.id]?.code===d.seatCode&&net.tickets[x.id].until>Date.now());
+        if(!p)return deny('รหัสคืนที่นั่งไม่ถูกต้องหรือหมดอายุแล้ว ขอรหัสใหม่จากหัวหน้าห้อง');
+      }
+      const back=!!p;
+      if(!p){
+        if(state.screen!=='lobby')return deny('คดีเริ่มแล้ว ถ้าเปลี่ยนเครื่องให้ขอรหัสคืนที่นั่งจากหัวหน้าห้อง');
+        if(state.players.length>=8)return deny('ห้องเต็มแล้ว รับได้สูงสุด 8 คน');
+        p={id:randomKey(),name:String(d.name||'นักสืบ').trim().slice(0,20)||'นักสืบ',hand:[]};
+        state.players.push(p);
+      }
+      const old=guestConns[p.id];
+      if(old&&old!==c){
+        old.retired=true;sendPacket(old,{type:'otherTab'});setTimeout(()=>closeWire(old),400);
+      }
+      if(net.tickets[p.id]){
+        if(ui('roomKey').textContent.includes(net.tickets[p.id].code))hide('roomKey',true);
+        delete net.tickets[p.id];
+      }
+      p.offline=false;net.keys[p.id]=d.key;guestConns[p.id]=c;c.seat=p.id;
+      if(state.screen==='lobby')renderLobby();
+      if(state.screen==='game')renderGameBoard();
+      broadcastState();showToast(p.name+(back?' กลับมาแล้ว':' เข้าห้องแล้ว'));
+    }
+    function sendBoard(c){
+      if(!isHost||guestConns[c.seat]!==c)return;
+      const board={...state,deck:state.deck.map(()=>-1),discard:state.screen==='result'?state.discard:state.discard.map(()=>-1),
+        players:state.players.map(p=>({id:p.id,name:p.name,offline:!!p.offline,hand:p.id===c.seat?p.hand:p.hand.map(()=>-1)}))};
+      if(!sendPacket(c,{type:'state',uid:net.uid,id:c.seat,state:board}))queueMicrotask(()=>drop(c));
+    }
+    function broadcastState(){
+      if(!isHost||state.mode!=='online')return;
+      checkpoint();paintRoom();Object.values(guestConns).forEach(sendBoard);
+    }
+    function connectHost(p,gen,code){
+      let c;try{c=hostConn=p.connect(PREFIX+code,{reliable:true})}catch(_){return down()}
+      if(!c)return down();
+      const live=()=>epoch===gen&&hostConn===c;let hello=false;
+      c.on('data',d=>{
+        if(!live()||!d||typeof d!=='object')return;
+        net.lastSeen=Date.now();
+        if(!hello){
+          if(d.type!=='hello'||!validId(d.uid))return;
+          if(net.uid&&d.uid!==net.uid)return stopJoin('รหัสนี้เป็นคนละห้องกับคดีที่ค้างอยู่ โปรดตรวจสอบกับหัวหน้าห้อง');
+          net.uid=d.uid;
+          const saved=readGuest();
+          if(!net.key)net.key=!net.seatCode&&saved?.uid===net.uid?saved.key:randomKey();
+          hello=true;
+          if(!sendPacket(c,{type:'join',uid:net.uid,key:net.key,seatCode:net.seatCode,name:myName}))down();
+          return;
+        }
+        if(d.type==='deny')return stopJoin(String(d.msg));
+        if(d.type==='otherTab')return stopJoin('ที่นั่งของคุณเปิดอยู่ในอีกแท็บแล้ว',true);
+        if(d.type==='away')return down();
+        if(d.type==='ping')return void sendPacket(c,{type:'pong'});
+        if(d.type!=='state'||d.uid!==net.uid||!validId(d.id)||!d.state?.players?.some((p,i)=>i>0&&p.id===d.id))return;
+        const oldScreen=state.screen,oldRound=state.round,first=!net.ready,back=net.established;
+        clearTimeout(openTask);openTask=null;
+        net.established=net.ready=true;net.notice='';net.attempt=0;net.seatCode='';ui('seatInput').value='';
+        myPeerId=d.id;state=d.state;myName=state.players.find(x=>x.id===myPeerId).name;
+        selectedCaseId=state.caseId;if(first||net.guestWarning)rememberGuest();
+        if(first&&!back)ui('roomTools').open=false;
+        const fresh=oldRound!==state.round||(!back&&first);
+        if(fresh)restoreDesk();
+        if(oldScreen!==state.screen||fresh){
+          if(oldScreen==='quiz'&&!fresh)quizPosition=globalThis.scrollY||0;
+          closeOpeningModal();closeConfirmModal();showScreen(state.screen);
+        }else if(first)closeConfirmModal();
+        renderRoomScreen();paintRoom();
+        if(first){pulse(gen);showToast(back?'กลับเข้าห้องเดิมแล้ว':'เข้าห้อง '+roomCode+' แล้ว')}
+        if(!first&&state.screen==='game'&&fresh&&(oldScreen==='lobby'||oldScreen==='result'))openOpeningModal(state.caseId);
+      });
+      const closed=()=>{if(live())down()};
+      c.on('error',closed);c.on('close',closed);
+    }
+    function dispatchAction(action,payload){
+      if(state.mode==='online'){
+        if(!activeRoom()){showToast('กำลังเชื่อมต่อ รอให้กลับเข้าห้องก่อนนะ');return false}
+        if(!isHost){
+          if(['submit_quiz','start_quiz','back_board'].includes(action)){showToast('รอหัวหน้าห้องยืนยันพร้อมกันทั้งทีม');return false}
+          if(!sendPacket(hostConn,{type:'action',action,payload,round:state.round,screen:state.screen,move:state.table.length+state.discard.length})){
+            down();showToast('ส่งไม่สำเร็จ ตรวจดูโต๊ะหลังเชื่อมต่ออีกครั้ง');return false;
+          }
+          return true;
+        }
+      }
+      applyPlayerAction(state.mode==='online'?myPeerId:state.players[state.turnIndex]?.id,action,payload);
+      return true;
+    }
+    function roomBoot(){
+      listSaves();
+      ui('roomTools').addEventListener('toggle',paintRoom);
+      window.addEventListener('offline',()=>{if(hasRoom()){checkpoint();paintRoom()}});
+      window.addEventListener('online',resumeLink);
+      document.addEventListener('visibilitychange',()=>{
+        if(!hasRoom())return;
+        if(isHost)updateAwake();
+        if(document.hidden){keepDesk();checkpoint()}else resumeLink();
+      });
+      window.addEventListener('beforeunload',e=>{
+        if(net.established&&!net.quiet){keepDesk();checkpoint();e.preventDefault();e.returnValue=''}
+      });
+      window.addEventListener('pagehide',e=>{
+        if(!hasRoom())return;
+        keepDesk();checkpoint();
+        if(e.persisted){
+          net.quiet=true;retire();if(roomLock){roomLock();roomLock=null}
+        }
+      });
+      window.addEventListener('pageshow',e=>{if(e.persisted&&net.quiet)location.reload();else resumeLink()});
+      let tab;try{tab=sessionStorage.getItem(TAB)}catch(_){}
+      const h=readHost(),g=readGuest();
+      if(h&&tab==='host-'+h.uid)createOnlineRoom(h);
+      else if(g&&tab==='guest-'+g.uid)joinOnlineRoom(g);
+    }
+
+    function hostChangeLobbyCase(newId) { if (!isHost||state.screen!=='lobby'||!activeRoom()) return; state.caseId = newId; selectedCaseId = newId; renderLobby(); broadcastState(); }
     function renderLobby() {
       document.getElementById('lobbyRoomCode').textContent = roomCode;
       const c = getCurrentCase();
@@ -1647,12 +2244,13 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       document.getElementById('lobbyPlayersList').innerHTML = state.players.map((p, i) => `
         <div style="padding:10px 12px; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
           <span class="font-display" style="font-weight:600; font-size:13.5px;">${i===0?'👑':'🕵️'} ${escapeHtml(p.name)}</span>
-          <span class="font-mono" style="font-size:11px; color:var(--ink-muted);">${p.id===myPeerId?'คุณ':(i===0?'หัวหน้าห้อง':'พร้อม')}</span>
+          <span class="font-mono" style="font-size:11px; color:var(--ink-muted);">${p.id===myPeerId?'คุณ':p.offline?'รอกลับเข้าห้อง':(i===0?'หัวหน้าห้อง':'พร้อม')}</span>
         </div>
       `).join('');
     }
     function hostStartOnlineGame() {
-      if (!isHost) return;
+      if (!isHost||!activeRoom()||state.screen!=='lobby') return;
+      if(lostSeats().length)return showToast('รอเพื่อนกลับมา หรือลบที่นั่งที่ว่างก่อนเริ่มคดี');
       const doStart = () => {
         initNewMatch('online', state.caseId, state.players.map(p => ({ id:p.id, name:p.name })));
         broadcastState();
@@ -1663,54 +2261,6 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       }
       doStart();
     }
-    function broadcastState() {
-      if (!isHost) return;
-      Object.entries(guestConns).forEach(([pid, conn]) => {
-        if (!conn.open) return;
-        conn.send({
-          type: 'state',
-          state: { ...state, deck: state.deck.map(()=>-1), discard: state.screen==='result'?state.discard:state.discard.map(()=>-1), players: state.players.map(p => ({ ...p, hand: p.id === pid ? p.hand : p.hand.map(() => -1) })) }
-        });
-      });
-    }
-    function handleHostReceived(conn, data) {
-      if (data.type === 'join') {
-        if (state.screen !== 'lobby') { conn.send({ type:'error', msg:'ห้องนี้เริ่มเกมไปแล้ว' }); return; }
-        if (state.players.length >= 8) { conn.send({ type:'error', msg:'ห้องเต็มแล้ว (สูงสุด 8 คน)' }); return; }
-        guestConns[conn.peer] = conn;
-        if (!state.players.some(p => p.id === conn.peer)) state.players.push({ id:conn.peer, name:data.name||'นักสืบ', hand:[] });
-        renderLobby(); broadcastState();
-      } else if (data.type === 'action') {
-        applyPlayerAction(conn.peer, data.action, data.payload);
-      }
-    }
-    function handleGuestReceived(data) {
-      if (data.type === 'error') { setOnlineMsg(data.msg); showToast(data.msg); return; }
-      if (data.type === 'state') {
-        const prev = state.screen;
-        state = data.state;
-        if(state.screen==='game'&&(prev==='lobby'||prev==='result'))resetDesk();
-        if(prev!==state.screen){
-          closeConfirmModal();closeCompare();closeCardPreviewModal();closeDiagram();closeLightbox();
-          if(prev==='quiz')quizPosition=globalThis.scrollY||0;
-          showScreen(state.screen);
-        }
-        if (state.screen === 'lobby') renderLobby();
-        else if (state.screen === 'game') { renderGameBoard(); if (prev === 'lobby'||prev==='result') { loadNotepad(); openOpeningModal(state.caseId); } }
-        else if (state.screen === 'quiz') renderQuizScreen();
-        else if (state.screen === 'result') renderResultScreen();
-      }
-    }
-    function dispatchAction(action, payload) {
-      if(state.mode==='online'&&!isHost&&['submit_quiz','start_quiz','back_board'].includes(action)){showToast('ให้หัวหน้าห้องยืนยันพร้อมกันทั้งทีม');return}
-      if (state.mode === 'online' && !isHost) {
-        if (hostConn && hostConn.open) hostConn.send({ type:'action', action, payload });
-      } else {
-        const actorId = (state.mode === 'online') ? myPeerId : state.players[state.turnIndex]?.id;
-        applyPlayerAction(actorId, action, payload);
-      }
-    }
-
     // ==================== GAME ACTIONS ====================
     function advanceTurn() {
       const n = state.players.length;
@@ -1726,6 +2276,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       const actor = state.players[actorIdx];
       if (!actor || state.submitted || !['game','quiz'].includes(state.screen)) return;
       if(state.failed)return;
+      if(state.mode==='online'&&(!isHost||!activeRoom()))return;
       if(state.mode==='online'&&['submit_quiz','start_quiz','back_board'].includes(action)&&actor.id!==state.players[0].id)return;
       if(action==='park'&&(state.mode!=='solo'||state.revisited||!state.deck.length))return;
       if (['reveal','discard','hint','start_quiz','park'].includes(action) && state.screen !== 'game') return;
@@ -1771,7 +2322,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
         if (!Number.isInteger(payload.qIdx) || !c.questions[payload.qIdx] || !Number.isInteger(payload.optIdx) || !c.questions[payload.qIdx].options[payload.optIdx]) return;
         state.quizAnswers[payload.qIdx] = payload.optIdx;
       } else if (action === 'set_proof') {
-        if (!c.questions[payload.qIdx]?.proof || ![0,1].includes(payload.slot) || !(payload.num===0 || state.table.includes(payload.num))) return;
+        if (!Number.isInteger(payload.qIdx)||!c.questions[payload.qIdx]?.proof || ![0,1].includes(payload.slot) || !(payload.num===0 || state.table.includes(payload.num))) return;
         const pair = (state.quizProof[payload.qIdx] || [0,0]).slice();
         if(payload.num&&pair[1-payload.slot]===payload.num){showToast('เลือกหลักฐานคนละใบ');return}
         pair[payload.slot]=payload.num; state.quizProof[payload.qIdx]=pair;
@@ -1858,14 +2409,15 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       const curP = state.players[state.turnIndex] || state.players[0];
       let viewP = curP, isMyTurn = true;
       if (state.mode === 'online') {
-        viewP = state.players.find(p => p.id === myPeerId) || state.players[0];
+        viewP = state.players.find(p => p.id === myPeerId);
+        if(!viewP){ui('handCardsGrid').innerHTML='';return}
         isMyTurn = curP && curP.id === myPeerId;
       }
 
       const remaining=state.deck.length+state.players.reduce((n,p)=>n+p.hand.length,0);
       const need=Math.max(0,MIN_DISCARD-state.discard.length),end=!remaining,solo=state.mode==='solo';
       const guest=state.mode==='online'&&!isHost;
-      ui('turnPlayerName').textContent=end?(state.failed?'จบรอบ':'สรุปคดี'):solo?'เล่นคนเดียว':'ตาของ '+curP.name;
+      ui('turnPlayerName').textContent=end?(state.failed?'จบรอบ':'สรุปคดี'):solo?'เล่นคนเดียว':(curP.offline?'รอ '+curP.name+' กลับเข้าห้อง':'ตาของ '+curP.name);
       ui('statDeckCount').textContent=state.deck.length;
       ui('statTableCount').textContent=state.table.length;
       ui('statDiscardCount').textContent=state.discard.length;
@@ -1907,7 +2459,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       drawTable();
       document.getElementById('sidebarPlayersList').innerHTML = state.players.map((p, i) => `
         <div style="padding:8px 10px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; font-size:12.5px; ${i===state.turnIndex ? 'background:var(--amber-soft); color:var(--amber-soft-ink); font-weight:700; border:1px solid rgba(181,131,45,0.45);' : 'background:var(--bg-subtle);'}">
-          <span>${i===state.turnIndex ? '👉 ' : '🕵️ '}${escapeHtml(p.name)}</span>
+          <span>${i===state.turnIndex ? '👉 ' : '🕵️ '}${escapeHtml(p.name)}${p.offline?" · หลุด":""}</span>
           <span class="font-mono" style="font-size:11px; opacity:0.8;">${p.hand.length} ใบ</span>
         </div>
       `).join('');
@@ -1926,8 +2478,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       const inp = document.getElementById('chatInput');
       const txt = inp.value.trim();
       if (!txt) return;
-      inp.value = '';
-      dispatchAction('chat', { text: txt });
+      if(dispatchAction('chat', { text: txt }))inp.value='';
     }
 
     // ==================== QUIZ ====================
@@ -2150,7 +2701,12 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       reader.readAsDataURL(file);
     }
     function exportUpdatedHtmlFile() {
+      if(hasRoom())return showToast('กรุณาพักห้องก่อนส่งออกไฟล์ภาพ');
       const docClone = document.documentElement.cloneNode(true);
+      for(const id of ['roomTeam','roomKey','roomNumber','roomStatus','roomDetail','roomHelp','roomIssue','guestInfo','resumeInfo','handCardsGrid','tableCardsGrid','lobbyPlayersList','activityLogList','quizQuestionsContainer','sidebarPlayersList','compareGrid','publicItems']){
+        const box=docClone.querySelector('#'+id);if(box)box.textContent='';
+      }
+      docClone.querySelector('#resumePanel').classList.add('hidden');
       const modal = docClone.querySelector('#imageStudioModal');
       if (modal) modal.classList.add('hidden');
       const scripts = docClone.querySelectorAll('script');
@@ -2170,7 +2726,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Sherlock_Files_TH_Deduction_Edition_v6_CustomImages.html';
+      a.download = 'Sherlock_Files_TH_Deduction_Edition_v7_CustomImages.html';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -2184,6 +2740,7 @@ html.dark #notepadDrawer>div:first-child{background:#7b400e!important}
     renderCaseSelector();
     renderPassNameInputs();
     showScreen('setup');
+    window.addEventListener('DOMContentLoaded',roomBoot,{once:true});
   </script>
 </body>
 </html>
